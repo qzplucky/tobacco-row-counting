@@ -1,0 +1,104 @@
+
+device: 'cuda:0'
+name: 'rgb'  
+# dataset ['esac1','esac2','valdo'
+run: 'ms/rgb'
+dataset:
+  name: altum
+  DESKTOP-6APFB5B: 'C:\Users\GIV\Project\myproject\DL_vineyard_segmentation_study-main\DL_vineyard_segmentation_study-main\dataset\learning'
+  #server: '/home/lsl24016/myproject/DL_vineyard_segmentation_study-main/dataset/learning'
+  #server: '/home/lsl/project/DL_vineyard_segmentation_study-main/dataset/learning'
+  train: ['data1']
+  test:  ['data2']
+  loader:
+    shuffle: True
+    batch_size: 1
+    workers: 2
+  augment: True
+# Model to be loaded
+network: 
+  model: 'unet_bn'
+  input_shape: [1024,1024]
+  drop_rate: 0.5    #deeplabv3plus_resnet50:0.1
+  output_stride: 16       # 1024 大图建议 16，显存更友好
+  backbone_pretrained: False
+
+  #init_weights: false
+  bands:
+    R: True
+    G: True
+    B: True
+    RE: False
+    NIR: False 
+    thermal: False
+  index:
+    NDVI: False
+
+  pretrained: 
+    use: False
+    save: True
+    path: 'finaleecheckpoints/checkpoints_aug_self100_row1/823unet_bnt1_f1_bceweighted3_test/ms'
+    file: 'rgb_segnet_best'
+# training parameters
+max_epochs: 100
+report_val: 5
+# optimization parameters
+optimizer:
+  lr: 0.0001
+  w_decay: 0.01
+  amsgrad: True
+  betas: [0.9, 0.99]
+  epsilon_w:  0.000000001 
+
+loss:
+  type: bce_weighted  #bce_weighted #hybrid_cldice #endzone
+  #base_type: hybrid_cldice   #hybrid_cldice  #hybrid  #bce_weighted #bce  dice
+  pos_weight: 3
+  lambda_bce: 1
+  # Tversky
+  #lambda_tversky: 0.5
+  #tversky_alpha: 0.7   # FP 权重（抑制行间杂质就调大）
+  #tversky_beta: 0.3    # FN 权重（减少断裂就调大）
+  lambda_dice: 0
+  lambda_cldice: 0
+  cldice_iters: 10
+
+  end_lambda: 1
+  end_cfg:
+    width: 9
+    ignore_border: 24
+    walk_steps: 10
+    min_gap: 10
+    max_gap: 140
+    angle_deg: 30.0
+    perp_tol: 25
+    dist_penalty: 0.01
+
+checkpoint:
+  # choose which metric to use to save the BEST weights
+  # any key returned by eval_net(): f1 / iou / dice / accuracy / val_loss /
+  # MAElen / MRElen / ACClen / MAEseg / MREseg / ACCseg / custom_score ...
+  metric: f1
+  mode: max               # max for scores, min for losses/errors
+
+  # OPTIONAL: define a custom metric as a weighted sum (normalized by sum(|w|))
+  # This is useful when you want BOTH row-length and segment-count to be good.
+
+  #custom_metric:
+    #name: custom_score
+   # weights:
+      #ACCseg: 0.5
+     # ACClen: 0.5
+
+
+  # GT cache produced by precompute_gt_line_metrics*.py (must match eval_net naming)
+  gt_cache_json: C:\Users\GIV\Project\myproject\DL_vineyard_segmentation_study-main\GTdata\678m_mask15_gtdata2_line_metrics_polyline.json
+  save_pred_when_best: true
+
+# Saving settings
+saver:
+  file: t1
+  result_dir: 'results'  
+  prediction_dir: 'prediction'
+
+

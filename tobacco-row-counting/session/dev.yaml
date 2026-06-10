@@ -1,0 +1,66 @@
+device: 'cpu'
+#device: 'cuda:0'
+name: 'dev'
+
+run: 'DEV'
+
+dataset:
+  root: samples
+  name: altum
+  train: ['data1']
+  test:  ['data3']
+
+  # 推理/评估阶段建议关闭打乱与增强，确保与验证指标口径一致、输出可复现
+  loader:
+    shuffle: False
+    batch_size: 1
+    workers: 4
+  augment: False
+
+  # 推理建议使用全量；如果你确实只想抽样再改回去
+  fraction: 1.0
+
+# Model to be loaded
+network:
+  model: 'unet_bn'
+  input_shape: [1024, 1024]
+  drop_rate: 0.5
+  bands:
+    R: True
+    G: True
+    B: True
+    RE: False
+    NIR: False
+    thermal: False
+  index:
+    NDVI: False
+
+  # 如果你不想在命令行传 --pretrained，则在这里配置权重（不含 .pth 后缀）
+  pretrained:
+    use: True
+    save: False
+    # 注意：Windows 路径建议用 / 或 \，避免 \t 被解析成 tab
+    path: 'checkpoints/t1/hd'
+    file: 'segnet_best'
+
+# 推理脚本 infer_polyline_metrics.py 需要该字段，用于 GTpolyline 真值长度
+checkpoint:
+  # 这里填写你用 precompute_gt_line_metrics_polyline 脚本生成的 JSON
+  # 重要：该 JSON 必须覆盖你推理用的 test set（data3）所有 tile 的 name/stem
+  gt_cache_json: 'C:\Users\GIV\Project\myproject\DL_vineyard_segmentation_study-main\GTdata\823_mask15_gtdata3_line_metrics_polyline.json'
+
+# training parameters（推理阶段不会用到，但保留无妨）
+max_epochs: 20
+report_val: 1
+
+optimizer:
+  lr: 0.0003
+  w_decay: 0.01
+  amsgrad: False
+  betas: [0.9, 0.99]
+  epsilon_w: 0
+
+saver:
+  file: t1
+  result_dir: 'results'
+  prediction_dir: 'prediction'
